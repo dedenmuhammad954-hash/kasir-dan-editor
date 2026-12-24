@@ -1,0 +1,2 @@
+# kasir-dan-editor
+pos
