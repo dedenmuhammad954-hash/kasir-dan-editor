@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir & Cash Flow — Es Teh Poci KSM Sirnasari Bestari</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f4f7f5; color: #1f2937; }
+    .bg-poci { background-color: #1B4332; }
+    .bg-poci-light { background-color: #2D6A4F; }
+    .text-poci { color: #1B4332; }
+    .border-gold { border-color: #D4A373; }
+    .bg-gold { background-color: #D4A373; }
+    .tab-active { background-color: #1B4332; color: #ffffff; }
+    .tab-inactive { background-color: #e5e7eb; color: #374151; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Header -->
+  <header class="bg-poci text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">Es Teh Poci — KSM Sirnasari Bestari</h1>
+        <p class="text-xs text-emerald-200">Kasir & Cash Flow Harian • Sinkron Google Sheets</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="syncStatus" class="text-[11px] bg-emerald-900/70 px-2.5 py-1 rounded-full border border-emerald-500/40">
+          ● Lokal (Siap Sinkron)
+        </span>
+        <button onclick="muatDariSheets()" class="text-xs bg-gold text-stone-900 font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition">
+          ↻ Refresh Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-5 space-y-5">
+
+    <!-- Navigasi Utama -->
+    <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-gray-200">
+      <button onclick="switchPage('input')" id="nav-input" class="py-2 rounded-lg text-sm font-semibold tab-active transition">Input Transaksi</button>
+      <button onclick="switchPage('dashboard')" id="nav-dashboard" class="py-2 rounded-lg text-sm font-semibold tab-inactive transition">Dashboard & Closing</button>
+      <button onclick="switchPage('riwayat')" id="nav-riwayat" class="py-2 rounded-lg text-sm font-semibold tab-inactive transition">Riwayat</button>
+    </div>
+
+    <!-- HALAMAN 1: INPUT TRANSAKSI -->
+    <section id="page-input" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 md:p-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Transaksi</label>
+          <input type="date" id="inpTanggal" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-700 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Kasir / Petugas (Terkunci)</label>
+          <select id="inpKasir" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-semibold bg-emerald-50 text-poci focus:ring-2 focus:ring-emerald-700 outline-none">
+            <option value="Deden">Deden</option>
+            <option value="Alfi">Alfi</option>
+            <option value="Angga">Angga</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Pilihan Jenis Transaksi -->
+      <div class="mb-5">
+        <label class="block text-xs font-semibold text-gray-600 mb-2">Jenis Transaksi</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setJenis('Penjualan Kasir')" id="btn-Penjualan" class="py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-emerald-800 bg-poci text-white">Penjualan Kasir</button>
+          <button type="button" onclick="setJenis('Pembelanjaan')" id="btn-Pembelanjaan" class="py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-gray-200 bg-gray-50 text-gray-700">Pembelanjaan</button>
+          <button type="button" onclick="setJenis('Setor Modal Awal')" id="btn-Modal" class="py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-gray-200 bg-gray-50 text-gray-700">Setor Modal Awal</button>
+        </div>
+      </div>
+
+      <!-- FORM: PENJUALAN KASIR -->
+      <div id="form-penjualan" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Varian Menu</label>
+            <select id="inpVarian" onchange="hitungHargaOtomatis()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Ukuran Cup</label>
+            <select id="inpUkuran" onchange="hitungHargaOtomatis()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              <option value="14 oz">14 oz</option>
+              <option value="16 oz" selected>16 oz</option>
+              <option value="22 oz (Jumbo)">22 oz (Jumbo)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Topping Tambahan (Opsional)</label>
+            <select id="inpTopping" onchange="hitungHargaOtomatis()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              <option value="0">Tanpa Topping (Rp 0)</option>
+              <option value="1000">Cincau / Selasih (+Rp 1.000)</option>
+              <option value="1500">Jelly (+Rp 1.500)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Qty (Jumlah Cup)</label>
+            <input type="number" id="inpQty" value="1" min="1" oninput="hitungHargaOtomatis()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Metode Pembayaran</label>
+            <select id="inpMetode" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Tunai">Tunai</option>
+              <option value="QRIS">QRIS</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Total Pemasukan (Rp)</label>
+            <input type="number" id="inpPemasukan" class="w-full border border-emerald-700 bg-emerald-50 font-bold text-poci rounded-lg px-3 py-2 text-base" />
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM: PEMBELANJAAN -->
+      <div id="form-pembelanjaan" class="space-y-4 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Kategori Belanja</label>
+            <select id="inpKategori" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Bahan Baku">Bahan Baku</option>
+              <option value="Cup & Sedotan">Cup & Sedotan</option>
+              <option value="Es Batu">Es Batu</option>
+              <option value="Operasional">Operasional</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Sumber Dana Belanja</label>
+            <select id="inpSumberDana" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Kas Tunai Laci">Kas Tunai Laci</option>
+              <option value="Rekening / E-Wallet">Rekening / E-Wallet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Deskripsi Belanja / Catatan</label>
+            <input type="text" id="inpDeskripsi" placeholder="Contoh: Cup dan tutup cup" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Total Pengeluaran (Rp)</label>
+            <input type="number" id="inpPengeluaran" placeholder="0" class="w-full border border-red-600 bg-red-50 font-bold text-red-700 rounded-lg px-3 py-2 text-base" />
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM: SETOR MODAL AWAL -->
+      <div id="form-modal" class="space-y-4 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Nominal Modal Awal Laci (Rp)</label>
+            <input type="number" id="inpModalAwal" placeholder="0" class="w-full border border-amber-600 bg-amber-50 font-bold text-amber-800 rounded-lg px-3 py-2 text-base" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Catatan Modal (Opsional)</label>
+            <input type="text" id="inpCatatanModal" placeholder="Contoh: Uang kembalian pagi" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <button id="btnSimpan" onclick="simpanTransaksi()" class="mt-6 w-full bg-poci hover:bg-poci-light text-white font-bold py-3 rounded-xl shadow transition">
+        Simpan Transaksi
+      </button>
+    </section>
+
+    <!-- HALAMAN 2: DASHBOARD & CLOSING -->
+    <section id="page-dashboard" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-gray-200">
+        <span class="text-sm font-semibold text-gray-700">Filter Tanggal Rekap:</span>
+        <input type="date" id="filterDashDate" onchange="renderAll()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm" />
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-xl border-t-4 border-emerald-800 shadow-sm">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase">Total Omzet</p>
+          <p id="kpiOmzet" class="text-lg font-bold text-poci mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border-t-4 border-emerald-600 shadow-sm">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase">Pemasukan Tunai</p>
+          <p id="kpiTunai" class="text-lg font-bold text-emerald-700 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border-t-4 border-blue-600 shadow-sm">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase">Pemasukan QRIS</p>
+          <p id="kpiQRIS" class="text-lg font-bold text-blue-700 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border-t-4 border-red-600 shadow-sm">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase">Pengeluaran</p>
+          <p id="kpiKeluar" class="text-lg font-bold text-red-700 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 shadow-sm">
+          <p class="text-[11px] font-semibold text-amber-800 uppercase">Arus Kas Bersih</p>
+          <p id="kpiBersih" class="text-lg font-bold text-amber-900 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase">Total Cup Terjual</p>
+          <p id="kpiCup" class="text-lg font-bold text-gray-800 mt-1">0 Cup</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm col-span-2 md:col-span-1">
+          <p class="text-[11px] font-semibold text-gray-500 uppercase">Modal Awal Laci</p>
+          <p id="kpiModal" class="text-lg font-bold text-gray-800 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Kalkulator Closing Tunai Laci -->
+      <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <h2 class="text-sm font-bold text-poci mb-3">Kalkulator Closing Uang Tunai Laci</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div>
+            <p class="text-xs text-gray-500">Uang Seharusnya di Laci</p>
+            <p id="closingSeharusnya" class="text-xl font-bold text-poci">Rp 0</p>
+            <p class="text-[11px] text-gray-400">(Modal Awal + Tunai - Belanja Tunai)</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Uang Fisik Aktual (Rp)</label>
+            <input type="number" id="inpFisikLaci" oninput="hitungSelisihClosing()" placeholder="Masukkan hitungan uang" class="w-full border border-amber-400 bg-amber-50 rounded-lg px-3 py-2 text-sm font-bold" />
+          </div>
+          <div class="text-left md:text-right">
+            <p class="text-xs text-gray-500">Selisih & Status</p>
+            <p id="closingSelisih" class="text-lg font-bold text-gray-700">-</p>
+            <span id="closingStatus" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 mt-1">Belum Closing</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performa per Kasir -->
+      <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+        <h2 class="text-sm font-bold text-poci mb-3">Performa Penjualan per Kasir</h2>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-poci text-white text-xs">
+            <tr>
+              <th class="px-3 py-2 rounded-tl-lg">Nama Kasir</th>
+              <th class="px-3 py-2 text-center">Jml Transaksi</th>
+              <th class="px-3 py-2 text-center">Total Cup</th>
+              <th class="px-3 py-2 text-right rounded-tr-lg">Total Omzet</th>
+            </tr>
+          </thead>
+          <tbody id="tblKasirBody" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HALAMAN 3: RIWAYAT TRANSAKSI -->
+    <section id="page-riwayat" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm p-4 md:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-poci">Riwayat Transaksi</h2>
+        <button onclick="exportCSV()" class="text-xs bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-800">
+          ⬇ Export CSV
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs md:text-sm text-left">
+          <thead class="bg-gray-100 text-gray-700">
+            <tr>
+              <th class="px-2.5 py-2">Tanggal</th>
+              <th class="px-2.5 py-2">Kasir</th>
+              <th class="px-2.5 py-2">Jenis</th>
+              <th class="px-2.5 py-2">Detail</th>
+              <th class="px-2.5 py-2 text-right">Masuk (Rp)</th>
+              <th class="px-2.5 py-2 text-right">Keluar (Rp)</th>
+            </tr>
+          </thead>
+          <tbody id="tblRiwayatBody" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // TEMPEL URL WEB APP APPS SCRIPT ANDA DI SINI (berakhiran /exec)
+
+    
+
+    
+    //https://script.google.com/macros/s/AKfycbxS4hgSx5339OqeNGiKTx1FdlFd1VraVAg3Zdc2ua4JjNgmQURkG258sz__yVkCeYuw/exec
+    // Jika masih dikosongkan, data akan tersimpan otomatis di memori HP (localStorage)
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxS4hgSx5339OqeNGiKTx1FdlFd1VraVAg3Zdc2ua4JjNgmQURkG258sz__yVkCeYuw/exec';
+
+    const MASTER_MENU = {
+      'Original': { '14 oz': 3000, '16 oz': 5000, '22 oz (Jumbo)': 7000 },
+      'Teh Poci Capucino': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Teh Poci Chocolate': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Teh Poci Lemon Honey': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Teh Poci Apel': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Teh Poci Blackcurent': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Teh Poci Mango': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Nutri Sari Lemon tea': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Nutrisari Lecy': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Nutrisari Jeruk Nipis': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Nutrisari Jeruk Peras': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 },
+      'Nutrisari Anggur': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 }
+    };
+
+    // Data awal 2026-12-24 (dipakai jika localStorage kosong)
+    const SEED_DATA = [
+      { timestamp: '2026-12-24 14:01:30', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Deden', varian: 'Original', ukuran: '16 oz', qty: 2, metode: 'QRIS', pemasukan: 6000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
+      { timestamp: '2026-12-24 17:34:27', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Deden', varian: 'Teh Poci Capucino', ukuran: '16 oz', qty: 2, metode: 'Tunai', pemasukan: 14000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
+      { timestamp: '2026-12-24 17:36:31', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Alfi', varian: 'Teh Poci Capucino', ukuran: '16 oz', qty: 2, metode: 'Tunai', pemasukan: 14000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
+      { timestamp: '2026-12-24 17:36:56', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Alfi', varian: 'Teh Poci Mango', ukuran: '16 oz', qty: 1, metode: 'Tunai', pemasukan: 6000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
+      { timestamp: '2026-12-24 17:37:32', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Alfi', varian: 'Original', ukuran: '22 oz (Jumbo)', qty: 4, metode: 'Tunai', pemasukan: 20000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
+      { timestamp: '2026-12-24 17:39:20', tanggal: '2026-12-24', jenis: 'Pembelanjaan', kasir: 'Alfi', varian: '', ukuran: '', qty: 0, metode: '', pemasukan: 0, kategori: 'Cup & Sedotan', deskripsi: 'Cup dan tutup cup', sumberDana: 'Kas Tunai Laci', pengeluaran: 37000, modalAwal: 0, catatanModal: '' },
+      { timestamp: '2026-12-24 17:39:39', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Alfi', varian: 'Original', ukuran: '22 oz (Jumbo)', qty: 1, metode: 'Tunai', pemasukan: 5000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' }
+    ];
+
+    let transactions = JSON.parse(localStorage.getItem('poci_transactions')) || SEED_DATA;
+    let currentJenis = 'Penjualan Kasir';
+    let closingSeharusnyaVal = 0;
+
+    function formatRp(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function isSheetsConfigured() {
+      return APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_ID_ANDA_DISINI');
+    }
+
+    function init() {
+      const today = '2026-12-24';
+      document.getElementById('inpTanggal').value = today;
+      document.getElementById('filterDashDate').value = today;
+
+      const selVarian = document.getElementById('inpVarian');
+      Object.keys(MASTER_MENU).forEach(menu => {
+        const opt = document.createElement('option');
+        opt.value = menu;
+        opt.textContent = menu;
+        selVarian.appendChild(opt);
+      });
+
+      hitungHargaOtomatis();
+      renderAll();
+      if (isSheetsConfigured()) muatDariSheets();
+    }
+
+    function switchPage(page) {
+      ['input', 'dashboard', 'riwayat'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
+        const nav = document.getElementById('nav-' + p);
+        nav.className = p === page
+          ? 'py-2 rounded-lg text-sm font-semibold tab-active transition'
+          : 'py-2 rounded-lg text-sm font-semibold tab-inactive transition';
+      });
+      if (page !== 'input') renderAll();
+    }
+
+    function setJenis(jenis) {
+      currentJenis = jenis;
+      document.getElementById('form-penjualan').classList.toggle('hidden', jenis !== 'Penjualan Kasir');
+      document.getElementById('form-pembelanjaan').classList.toggle('hidden', jenis !== 'Pembelanjaan');
+      document.getElementById('form-modal').classList.toggle('hidden', jenis !== 'Setor Modal Awal');
+
+      const mapBtn = {
+        'Penjualan Kasir': 'btn-Penjualan',
+        'Pembelanjaan': 'btn-Pembelanjaan',
+        'Setor Modal Awal': 'btn-Modal'
+      };
+      Object.entries(mapBtn).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        el.className = k === jenis
+          ? 'py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-emerald-800 bg-poci text-white'
+          : 'py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-gray-200 bg-gray-50 text-gray-700';
+      });
+    }
+
+    function hitungHargaOtomatis() {
+      const varian = document.getElementById('inpVarian').value;
+      const ukuran = document.getElementById('inpUkuran').value;
+      const topping = Number(document.getElementById('inpTopping').value || 0);
+      const qty = Number(document.getElementById('inpQty').value || 1);
+      const hargaSatuan = (MASTER_MENU[varian] && MASTER_MENU[varian][ukuran]) || 5000;
+      document.getElementById('inpPemasukan').value = (hargaSatuan + topping) * qty;
+    }
+
+    async function simpanTransaksi() {
+      const btn = document.getElementById('btnSimpan');
+      const now = new Date();
+      const ts = now.toISOString().slice(0, 19).replace('T', ' ');
+
+      const payload = {
+        timestamp: ts,
+        tanggal: document.getElementById('inpTanggal').value,
+        jenis: currentJenis,
+        kasir: document.getElementById('inpKasir').value,
+        varian: currentJenis === 'Penjualan Kasir' ? document.getElementById('inpVarian').value : '',
+        ukuran: currentJenis === 'Penjualan Kasir' ? document.getElementById('inpUkuran').value : '',
+        qty: currentJenis === 'Penjualan Kasir' ? Number(document.getElementById('inpQty').value || 0) : 0,
+        metode: currentJenis === 'Penjualan Kasir' ? document.getElementById('inpMetode').value : '',
+        pemasukan: currentJenis === 'Penjualan Kasir' ? Number(document.getElementById('inpPemasukan').value || 0) : 0,
+        kategori: currentJenis === 'Pembelanjaan' ? document.getElementById('inpKategori').value : '',
+        deskripsi: currentJenis === 'Pembelanjaan' ? document.getElementById('inpDeskripsi').value : '',
+        sumberDana: currentJenis === 'Pembelanjaan' ? document.getElementById('inpSumberDana').value : '',
+        pengeluaran: currentJenis === 'Pembelanjaan' ? Number(document.getElementById('inpPengeluaran').value || 0) : 0,
+        modalAwal: currentJenis === 'Setor Modal Awal' ? Number(document.getElementById('inpModalAwal').value || 0) : 0,
+        catatanModal: currentJenis === 'Setor Modal Awal' ? document.getElementById('inpCatatanModal').value : ''
+      };
+
+      if (currentJenis === 'Pembelanjaan' && payload.pengeluaran <= 0) return alert('Masukkan nominal pengeluaran!');
+      if (currentJenis === 'Setor Modal Awal' && payload.modalAwal <= 0) return alert('Masukkan nominal modal awal!');
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      transactions.push(payload);
+      localStorage.setItem('poci_transactions', JSON.stringify(transactions));
+
+      if (isSheetsConfigured()) {
+        try {
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          if (json.status === 'success') {
+            setSyncStatus('● Tersinkron Sheets', 'bg-emerald-700');
+            alert('Berhasil disimpan ke Google Sheets!');
+          } else {
+            alert('Disimpan lokal. Error Sheets: ' + json.message);
+          }
+        } catch (err) {
+          alert('Disimpan lokal (Gagal koneksi ke Google Sheets).');
+        }
+      } else {
+        alert('Transaksi tersimpan di perangkat (isi APPS_SCRIPT_URL untuk sinkron ke Google Sheets).');
+      }
+
+      document.getElementById('inpDeskripsi').value = '';
+      document.getElementById('inpPengeluaran').value = '';
+      document.getElementById('inpModalAwal').value = '';
+      document.getElementById('inpCatatanModal').value = '';
+      document.getElementById('inpQty').value = 1;
+      hitungHargaOtomatis();
+      renderAll();
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan Transaksi';
+    }
+
+    async function muatDariSheets() {
+      if (!isSheetsConfigured()) {
+        alert('URL Apps Script belum diisi di dalam file index.html.');
+        return;
+      }
+      setSyncStatus('↻ Memuat...', 'bg-amber-600');
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        const result = await res.json();
+        if (result.status === 'success') {
+          transactions = result.data;
+          localStorage.setItem('poci_transactions', JSON.stringify(transactions));
+          renderAll();
+          setSyncStatus('● Tersinkron Sheets', 'bg-emerald-700');
+        }
+      } catch (e) {
+        setSyncStatus('● Offline / Gagal', 'bg-red-700');
+      }
+    }
+
+    function setSyncStatus(text, bgClass) {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      el.className = `text-[11px] ${bgClass} px-2.5 py-1 rounded-full border border-white/20`;
+    }
+
+    function renderAll() {
+      const fDate = document.getElementById('filterDashDate').value;
+      const filtered = fDate ? transactions.filter(t => t.tanggal === fDate) : transactions;
+
+      let tunai = 0, qris = 0, cup = 0, keluarTunai = 0, keluarNon = 0, modal = 0;
+      const kasirStat = {
+        Deden: { trx: 0, cup: 0, omzet: 0 },
+        Alfi: { trx: 0, cup: 0, omzet: 0 },
+        Angga: { trx: 0, cup: 0, omzet: 0 }
+      };
+
+      filtered.forEach(t => {
+        if (t.jenis === 'Penjualan Kasir') {
+          const m = Number(t.pemasukan || 0);
+          const q = Number(t.qty || 0);
+          if (t.metode === 'Tunai') tunai += m; else qris += m;
+          cup += q;
+          if (kasirStat[t.kasir]) {
+            kasirStat[t.kasir].trx += 1;
+            kasirStat[t.kasir].cup += q;
+            kasirStat[t.kasir].omzet += m;
+          }
+        } else if (t.jenis === 'Pembelanjaan') {
+          const k = Number(t.pengeluaran || 0);
+          if (t.sumberDana === 'Kas Tunai Laci') keluarTunai += k; else keluarNon += k;
+        } else if (t.jenis === 'Setor Modal Awal') {
+          modal += Number(t.modalAwal || 0);
+        }
+      });
+
+      const omzet = tunai + qris;
+      const totalKeluar = keluarTunai + keluarNon;
+      const bersih = omzet - totalKeluar;
+      closingSeharusnyaVal = modal + tunai - keluarTunai;
+
+      document.getElementById('kpiOmzet').textContent = formatRp(omzet);
+      document.getElementById('kpiTunai').textContent = formatRp(tunai);
+      document.getElementById('kpiQRIS').textContent = formatRp(qris);
+      document.getElementById('kpiKeluar').textContent = formatRp(totalKeluar);
+      document.getElementById('kpiBersih').textContent = formatRp(bersih);
+      document.getElementById('kpiCup').textContent = `${cup} Cup`;
+      document.getElementById('kpiModal').textContent = formatRp(modal);
+      document.getElementById('closingSeharusnya').textContent = formatRp(closingSeharusnyaVal);
+      hitungSelisihClosing();
+
+      // Render tabel kasir
+      const tblK = document.getElementById('tblKasirBody');
+      tblK.innerHTML = Object.entries(kasirStat).map(([nama, st]) => `
+        <tr>
+          <td class="px-3 py-2 font-semibold">${nama}</td>
+          <td class="px-3 py-2 text-center">${st.trx}</td>
+          <td class="px-3 py-2 text-center">${st.cup}</td>
+          <td class="px-3 py-2 text-right font-semibold text-poci">${formatRp(st.omzet)}</td>
+        </tr>
+      `).join('');
+
+      // Render riwayat
+      const tblR = document.getElementById('tblRiwayatBody');
+      tblR.innerHTML = [...transactions].reverse().map(t => {
+        const detail = t.jenis === 'Penjualan Kasir'
+          ? `${t.varian} (${t.ukuran}) x${t.qty} • ${t.metode}`
+          : t.jenis === 'Pembelanjaan'
+          ? `${t.kategori}: ${t.deskripsi} (${t.sumberDana})`
+          : `Modal Awal: ${t.catatanModal || '-'}`;
+        return `
+          <tr>
+            <td class="px-2.5 py-2 whitespace-nowrap">${t.tanggal}</td>
+            <td class="px-2.5 py-2 font-medium">${t.kasir}</td>
+            <td class="px-2.5 py-2">${t.jenis}</td>
+            <td class="px-2.5 py-2 text-gray-600">${detail}</td>
+            <td class="px-2.5 py-2 text-right text-emerald-700 font-semibold">${t.pemasukan ? formatRp(t.pemasukan) : '-'}</td>
+            <td class="px-2.5 py-2 text-right text-red-700 font-semibold">${t.pengeluaran ? formatRp(t.pengeluaran) : '-'}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function hitungSelisihClosing() {
+      const valStr = document.getElementById('inpFisikLaci').value;
+      const selEl = document.getElementById('closingSelisih');
+      const stEl = document.getElementById('closingStatus');
+      if (valStr === '') {
+        selEl.textContent = '-';
+        stEl.textContent = 'Belum Closing';
+        stEl.className = 'inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 mt-1';
+        return;
+      }
+      const selisih = Number(valStr) - closingSeharusnyaVal;
+      selEl.textContent = formatRp(selisih);
+      if (selisih === 0) {
+        stEl.textContent = 'Klop';
+        stEl.className = 'inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 mt-1';
+      } else if (selisih > 0) {
+        stEl.textContent = 'Lebih';
+        stEl.className = 'inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 mt-1';
+      } else {
+        stEl.textContent = 'Kurang';
+        stEl.className = 'inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 mt-1';
+      }
+    }
+
+    function exportCSV() {
+      const headers = ['Timestamp','Tanggal','Jenis','Kasir','Varian','Ukuran','Qty','Metode','Pemasukan','Kategori','Deskripsi','SumberDana','Pengeluaran','ModalAwal','CatatanModal'];
+      const rows = transactions.map(t => headers.map(h => `"${(t[h.charAt(0).toLowerCase() + h.slice(1)] ?? '')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Cash_Flow_Es_Teh_Poci.csv';
+      a.click();
+    }
+
+    init();
+  </script>
+</body>
+</html>
