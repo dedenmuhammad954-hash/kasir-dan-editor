@@ -303,9 +303,9 @@
     let closingSeharusnyaVal = 0;
 
     function formatRp(num) { return 'Rp ' + Number(num || 0).toLocaleString('id-ID'); }
-    function isSheetsConfigured() { return APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('https://script.google.com/macros/s/AKfycbxmUr_HNcCj5Gj8joF8gJ0-r_382jRCo0Z18H7BMSQjuK3RiJNOtU94DWOFWiVNV4a4XQ/exec'); }
-
-    function init() {
+    function isSheetsConfigured() {return APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_ID_BARU_ANDA_DISINI');
+}    
+function init() {
       const today = '2026-12-24';
       document.getElementById('inpTanggal').value = today;
       document.getElementById('filterDashDate').value = today;
