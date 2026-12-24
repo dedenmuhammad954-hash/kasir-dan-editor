@@ -11,7 +11,6 @@
     .bg-poci { background-color: #1B4332; }
     .bg-poci-light { background-color: #2D6A4F; }
     .text-poci { color: #1B4332; }
-    .border-gold { border-color: #D4A373; }
     .bg-gold { background-color: #D4A373; }
     .tab-active { background-color: #1B4332; color: #ffffff; }
     .tab-inactive { background-color: #e5e7eb; color: #374151; }
@@ -28,7 +27,7 @@
       </div>
       <div class="flex items-center gap-2">
         <span id="syncStatus" class="text-[11px] bg-emerald-900/70 px-2.5 py-1 rounded-full border border-emerald-500/40">
-          ● Lokal (Siap Sinkron)
+          ● Siap Sinkron
         </span>
         <button onclick="muatDariSheets()" class="text-xs bg-gold text-stone-900 font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition">
           ↻ Refresh Data
@@ -171,7 +170,6 @@
         <input type="date" id="filterDashDate" onchange="renderAll()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm" />
       </div>
 
-      <!-- KPI Cards -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-xl border-t-4 border-emerald-800 shadow-sm">
           <p class="text-[11px] font-semibold text-gray-500 uppercase">Total Omzet</p>
@@ -206,7 +204,6 @@
         </div>
       </div>
 
-      <!-- Kalkulator Closing Tunai Laci -->
       <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
         <h2 class="text-sm font-bold text-poci mb-3">Kalkulator Closing Uang Tunai Laci</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
@@ -227,7 +224,6 @@
         </div>
       </div>
 
-      <!-- Performa per Kasir -->
       <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
         <h2 class="text-sm font-bold text-poci mb-3">Performa Penjualan per Kasir</h2>
         <table class="w-full text-sm text-left">
@@ -273,15 +269,9 @@
 
   <script>
     // =========================================================================
-    // TEMPEL URL WEB APP APPS SCRIPT ANDA DI SINI (berakhiran /exec)
-
-    
-
-    
-    //https://script.google.com/macros/s/AKfycbxS4hgSx5339OqeNGiKTx1FdlFd1VraVAg3Zdc2ua4JjNgmQURkG258sz__yVkCeYuw/exec
-    // Jika masih dikosongkan, data akan tersimpan otomatis di memori HP (localStorage)
+    // TEMPEL URL WEB APP APPS SCRIPT BARU ANDA DI SINI (berakhiran /exec)
     // =========================================================================
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxS4hgSx5339OqeNGiKTx1FdlFd1VraVAg3Zdc2ua4JjNgmQURkG258sz__yVkCeYuw/execAKfycbzapZyC-OUBbinlROp1FfadMMBDFQTLaAg4LFIObtALS7Y3QcYXpDghfO3dY97m1X5Mhttps://script.google.com/macros/s/AKfycbzapZyC-OUBbinlROp1FfadMMBDFQTLaAg4LFIObtALS7Y3QcYXpDghfO3dY97m1X5M/execAKfycbywenARb4-vh7kBZiWuET8nsVMTl4wSqqVl8l-DSVQROjZFXoGdxKIPwzNF2ufzP9Sr';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmUr_HNcCj5Gj8joF8gJ0-r_382jRCo0Z18H7BMSQjuK3RiJNOtU94DWOFWiVNV4a4XQ/exec';
 
     const MASTER_MENU = {
       'Original': { '14 oz': 3000, '16 oz': 5000, '22 oz (Jumbo)': 7000 },
@@ -298,7 +288,6 @@
       'Nutrisari Anggur': { '14 oz': 5000, '16 oz': 6000, '22 oz (Jumbo)': 8000 }
     };
 
-    // Data awal 2026-12-24 (dipakai jika localStorage kosong)
     const SEED_DATA = [
       { timestamp: '2026-12-24 14:01:30', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Deden', varian: 'Original', ukuran: '16 oz', qty: 2, metode: 'QRIS', pemasukan: 6000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
       { timestamp: '2026-12-24 17:34:27', tanggal: '2026-12-24', jenis: 'Penjualan Kasir', kasir: 'Deden', varian: 'Teh Poci Capucino', ukuran: '16 oz', qty: 2, metode: 'Tunai', pemasukan: 14000, kategori: '', deskripsi: '', sumberDana: '', pengeluaran: 0, modalAwal: 0, catatanModal: '' },
@@ -313,13 +302,8 @@
     let currentJenis = 'Penjualan Kasir';
     let closingSeharusnyaVal = 0;
 
-    function formatRp(num) {
-      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
-    }
-
-    function isSheetsConfigured() {
-      return APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_ID_ANDA_DISINI');
-    }
+    function formatRp(num) { return 'Rp ' + Number(num || 0).toLocaleString('id-ID'); }
+    function isSheetsConfigured() { return APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_ID_BARU_ANDA_DISINI'); }
 
     function init() {
       const today = '2026-12-24';
@@ -342,8 +326,7 @@
     function switchPage(page) {
       ['input', 'dashboard', 'riwayat'].forEach(p => {
         document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
-        const nav = document.getElementById('nav-' + p);
-        nav.className = p === page
+        document.getElementById('nav-' + p).className = p === page
           ? 'py-2 rounded-lg text-sm font-semibold tab-active transition'
           : 'py-2 rounded-lg text-sm font-semibold tab-inactive transition';
       });
@@ -356,14 +339,9 @@
       document.getElementById('form-pembelanjaan').classList.toggle('hidden', jenis !== 'Pembelanjaan');
       document.getElementById('form-modal').classList.toggle('hidden', jenis !== 'Setor Modal Awal');
 
-      const mapBtn = {
-        'Penjualan Kasir': 'btn-Penjualan',
-        'Pembelanjaan': 'btn-Pembelanjaan',
-        'Setor Modal Awal': 'btn-Modal'
-      };
+      const mapBtn = { 'Penjualan Kasir': 'btn-Penjualan', 'Pembelanjaan': 'btn-Pembelanjaan', 'Setor Modal Awal': 'btn-Modal' };
       Object.entries(mapBtn).forEach(([k, id]) => {
-        const el = document.getElementById(id);
-        el.className = k === jenis
+        document.getElementById(id).className = k === jenis
           ? 'py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-emerald-800 bg-poci text-white'
           : 'py-2.5 px-2 rounded-xl text-xs md:text-sm font-semibold border-2 border-gray-200 bg-gray-50 text-gray-700';
       });
@@ -445,7 +423,7 @@
 
     async function muatDariSheets() {
       if (!isSheetsConfigured()) {
-        alert('URL Apps Script belum diisi di dalam file index.html.');
+        alert('URL Apps Script baru belum diisi di dalam file index.html.');
         return;
       }
       setSyncStatus('↻ Memuat...', 'bg-amber-600');
@@ -514,9 +492,7 @@
       document.getElementById('closingSeharusnya').textContent = formatRp(closingSeharusnyaVal);
       hitungSelisihClosing();
 
-      // Render tabel kasir
-      const tblK = document.getElementById('tblKasirBody');
-      tblK.innerHTML = Object.entries(kasirStat).map(([nama, st]) => `
+      document.getElementById('tblKasirBody').innerHTML = Object.entries(kasirStat).map(([nama, st]) => `
         <tr>
           <td class="px-3 py-2 font-semibold">${nama}</td>
           <td class="px-3 py-2 text-center">${st.trx}</td>
@@ -525,9 +501,7 @@
         </tr>
       `).join('');
 
-      // Render riwayat
-      const tblR = document.getElementById('tblRiwayatBody');
-      tblR.innerHTML = [...transactions].reverse().map(t => {
+      document.getElementById('tblRiwayatBody').innerHTML = [...transactions].reverse().map(t => {
         const detail = t.jenis === 'Penjualan Kasir'
           ? `${t.varian} (${t.ukuran}) x${t.qty} • ${t.metode}`
           : t.jenis === 'Pembelanjaan'
